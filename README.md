@@ -33,7 +33,52 @@ To safely manage the Fedora server without exposing management ports to the publ
 
 ---
 
-## 📊 Threat Intelligence & Analysis
+# Network Topology
+
+```mermaid
+flowchart TD
+    %% Clean, dark-theme styling matching the SOC Lab aesthetic
+    classDef default fill:#2b2b2b,stroke:#666,stroke-width:1px,color:#eee;
+
+    subgraph External [External]
+        Attacker[Attacker Node]
+    end
+
+    subgraph Proxmox [Proxmox Host Home Lab]
+        direction TB
+        
+        subgraph Edge [Edge / Gateway]
+            pfSense[pfSense Firewall]
+        end
+
+        subgraph DMZ [Target Honeypot]
+            direction LR
+            TPOT[T-POT Server]
+            IP[IP: 10.0.0.102]
+        end
+
+        subgraph LAN [Internal Network]
+            Workstation[Workstation]
+        end
+    end
+
+    subgraph Overlay [Encrypted Overlay Network]
+        Tailscale[Tailscale VPN]
+    end
+
+    %% Traffic Flow (Dotted for external/blocked, Solid/Thick for internal)
+    Attacker -. "SSH Brute Force" .-> pfSense
+    pfSense ==> |NAT Port Forward| TPOT
+    TPOT -. "LAN Block Rule" .-x Workstation
+    
+    %% Management Flow
+    Workstation --> |Auth & Tunnel| Tailscale
+    Tailscale --> |Secure SSH Access| TPOT
+```
+
+---
+
+## Threat Intelligence & Analysis
 Once the architecture was secured, the honeypot was left live to ingest traffic. Below is the analysis of the captured events.
 
 ### Global Attack Distribution
